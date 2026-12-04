@@ -1,0 +1,12 @@
+# 兼容清单：ShiritaiBot 0.2.x 的 WebUI「安装插件」在解压 ZIP 时仍只识别
+# plugin.toml（并要求 api = 1），而运行时发现 metadata.yaml 后会优先按 v2 加载。
+# 这里只放一个最小的 v1 清单用于通过 ZIP 安装校验；实际入口与配置以
+# metadata.yaml + _conf_schema.json + main.py 为准。
+api = 1
+name = "srtb_plugin_csu_dk"
+description = "中南大学每日打卡：绑定、立即打卡、记录与自动重试"
+version = "0.1.0"
+
+[settings_schema]
+type = "object"
+properties = {}

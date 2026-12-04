@@ -1,0 +1,14 @@
+# NOTICE
+
+This plugin vendors a subset of **csu-dk** for its check-in engine:
+
+- Project: https://github.com/barkure/csu_dk
+- Commit: `b52d90f8aa16cdac802e06aad6737648e7436d6d`
+- License: MIT, Copyright (c) 2026 Barkure
+- Vendored files: `csu_dk_core/` (see `csu_dk_core/VENDORED.md` for the exact module list)
+
+The upstream web application, its FastAPI service, email-code login, session
+management and web UI are not included. Only the check-in functionality and its
+supporting modules are bundled.
+
+The plugin itself is distributed under the MIT license; see `LICENSE`.

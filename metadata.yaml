@@ -1,0 +1,15 @@
+name: srtb_plugin_csu_dk
+display_name:
+  zh-CN: 中南大学每日打卡
+  en: CSU Daily Check-in
+desc:
+  zh-CN: 中南大学每日打卡：绑定学号密码、立即打卡、查看记录，并按学校时段自动重试。内置 csu-dk 打卡内核，安装后即可使用。
+  en: "Daily check-in for Central South University: bind an account, check in on demand, review records, and retry automatically inside the school window. The csu-dk engine is bundled, so it works right after installation."
+short_desc:
+  zh-CN: 中南大学每日打卡
+  en: Daily check-in for CSU
+version: 0.1.0
+author: emmm2315
+repo: https://github.com/emmm2315/srtb_plugin_csu_dk
+support_platforms: [qq, web]
+shiritaibot_version: ">=0.2,<1"

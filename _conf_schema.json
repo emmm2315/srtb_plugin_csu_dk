@@ -1,0 +1,125 @@
+{
+  "csu_dk_path": {
+    "type": "string",
+    "description": {
+      "zh-CN": "外部 csu-dk 源码目录（高级）",
+      "en": "External csu-dk checkout (advanced)"
+    },
+    "hint": {
+      "zh-CN": "留空使用插件内置的打卡内核。只有想跟踪 csu-dk 上游代码时才填写包含 app/checkin.py 的目录。",
+      "en": "Leave empty to use the bundled engine. Set this only to track an upstream csu-dk checkout containing app/checkin.py."
+    },
+    "default": ""
+  },
+  "data_dir": {
+    "type": "string",
+    "description": {
+      "zh-CN": "数据目录",
+      "en": "Data directory"
+    },
+    "hint": {
+      "zh-CN": "留空使用插件私有目录。账号密码与打卡记录都保存在这里。",
+      "en": "Leave empty to use the plugin's private directory. Accounts and records live here."
+    },
+    "default": ""
+  },
+  "timezone": {
+    "type": "string",
+    "description": {
+      "zh-CN": "时区",
+      "en": "Time zone"
+    },
+    "hint": {
+      "zh-CN": "学校所在地时区，默认 Asia/Shanghai。",
+      "en": "Time zone of the school; Asia/Shanghai by default."
+    },
+    "default": "Asia/Shanghai"
+  },
+  "checkin_start": {
+    "type": "string",
+    "description": {
+      "zh-CN": "自动打卡开始时间",
+      "en": "Automatic check-in start time"
+    },
+    "hint": {
+      "zh-CN": "HH:MM，默认 18:00。实际执行仍受学校返回的打卡时段限制。",
+      "en": "HH:MM, 18:00 by default. The school's own window still applies."
+    },
+    "default": "18:00"
+  },
+  "outbound_proxies": {
+    "type": "string",
+    "description": {
+      "zh-CN": "校园网代理",
+      "en": "Campus proxy"
+    },
+    "hint": {
+      "zh-CN": "逗号分隔的 http://host:port。csu-dk 必须经校园网出口访问学校；可以是校园代理，也可以是 aTrust 客户端旁的本地 HTTP 代理。留空时读取 csu_dk/.env 或环境变量 CSU_DK_PROXIES。",
+      "en": "Comma-separated http://host:port. csu-dk reaches the school through a campus exit; this can be a campus proxy or a local HTTP proxy in front of the aTrust client. When empty, csu_dk/.env or CSU_DK_PROXIES is used."
+    },
+    "default": ""
+  },
+  "auto_checkin": {
+    "type": "bool",
+    "description": {
+      "zh-CN": "自动打卡",
+      "en": "Automatic check-in"
+    },
+    "hint": {
+      "zh-CN": "关闭后只能通过 /csu run 或工具手动打卡。",
+      "en": "When off, check-ins only run via /csu run or the tool."
+    },
+    "default": true
+  },
+  "tick_seconds": {
+    "type": "int",
+    "description": {
+      "zh-CN": "巡检间隔（秒）",
+      "en": "Poll interval (seconds)"
+    },
+    "hint": {
+      "zh-CN": "多久检查一次是否该打卡。默认 120 秒。",
+      "en": "How often to check whether it is time to check in. 120 seconds by default."
+    },
+    "slider": { "min": 30, "max": 3600, "step": 30 },
+    "default": 120
+  },
+  "notify": {
+    "type": "string",
+    "description": {
+      "zh-CN": "自动打卡通知",
+      "en": "Automatic check-in notifications"
+    },
+    "hint": {
+      "zh-CN": "通知发给最近一次使用该账号的私聊会话。",
+      "en": "Sent to the most recent private session that used the account."
+    },
+    "options": ["failures", "all", "none"],
+    "labels": {
+      "zh-CN": ["仅失败", "全部结果", "不通知"],
+      "en": ["Failures only", "All results", "Off"]
+    },
+    "default": "failures"
+  },
+  "allow_all_users": {
+    "type": "bool",
+    "description": {
+      "zh-CN": "允许非主人使用",
+      "en": "Allow non-owners"
+    },
+    "hint": {
+      "zh-CN": "开启后群友/好友可以绑定自己的学号；关闭时仅主人可用。",
+      "en": "When on, other users may bind their own student accounts; when off, only the owner can."
+    },
+    "default": false
+  },
+  "max_accounts": {
+    "type": "int",
+    "description": {
+      "zh-CN": "每人最多账号数",
+      "en": "Max accounts per user"
+    },
+    "slider": { "min": 1, "max": 20, "step": 1 },
+    "default": 5
+  }
+}
