@@ -4,6 +4,7 @@
 
 - 上游项目：https://github.com/barkure/csu_dk
 - 上游提交：`b52d90f8aa16cdac802e06aad6737648e7436d6d`（2026-10-26）
+- 插件补丁：`checkin.py` 叠加了 2026-12 学校新版打卡规则适配（住宿类型免定位、`sfmdk` 门禁免打卡、留校 `bxwz` 范围外允许），详见 `CHANGELOG.md`
 - 上游许可证：MIT，Copyright (c) 2026 Barkure（见本目录 `LICENSE`）
 
 内置的是「打卡功能」所需的子集：
