@@ -1,6 +1,6 @@
 [project]
 name = "srtb-plugin-csu-dk"
-version = "0.1.0"
+version = "0.1.1"
 description = "ShiritaiBot plugin: CSU daily check-in built on the csu-dk core"
 requires-python = ">=3.12"
 dependencies = [
@@ -19,3 +19,11 @@ dependencies = [
 [project.optional-dependencies]
 # 可选：CAS 要求验证码时用 ddddocr 自动识别；不装则只能等验证码免除。
 ocr = ["ddddocr>=1.6.1"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "C4", "SIM", "UP", "RUF", "DTZ", "BLE"]
+ignore = ["RUF001", "RUF002", "RUF003"]

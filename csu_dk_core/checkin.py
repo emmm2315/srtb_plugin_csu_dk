@@ -444,6 +444,20 @@ def _coords_for(account: dict) -> tuple[float, float] | None:
     return float(account["jd"]), float(account["wd"])
 
 
+def _flag(value: object) -> bool:
+    """学校的新字段可能是 0/1，也可能是 "0"/"1"；"0" 在 Python 里是真值。"""
+    return value is True or value == 1 or value == "1"
+
+
+def _relaxed_location(account: dict) -> tuple[tuple[float, float], str]:
+    """校内/校外住宿不再校验定位：用已知坐标或基准点提交。"""
+    coord = _coords_for(account)
+    if coord is None:
+        coord = buildings.base()
+    name = str(account.get("dkdz") or "").strip() or cfg.config.other_dkdz
+    return coord, name
+
+
 def _save_location(account: dict, name: str, coord: tuple[float, float] | None = None) -> None:
     name = (name or "").strip()
     fields: dict = {}
@@ -613,6 +627,8 @@ def _submit(client: ZhxgClient, account: dict, data: dict,
     if data.get("sfydk"):
         dksj = data.get("dksj")
         return CheckinStatus.SKIPPED, f"今日已打卡（{dksj or '—'}）", dksj
+    if _flag(data.get("sfmdk")):
+        return CheckinStatus.NO_TASK, "门禁已记录，无需打卡", None
     if not data.get("kdk"):
         reason = data.get("bkyy") or "未知原因"
         if str(reason).strip().rstrip("。！!") in {"您无需打卡", "无需打卡"}:
@@ -623,6 +639,17 @@ def _submit(client: ZhxgClient, account: dict, data: dict,
     lx = str(data.get("lx") or account.get("lx") or "")
     if lx == "3":
         return _submit_other(client, account, data, dklb)
+
+    # 2026-12 学校新版打卡页只对留校（lx=2）校验考勤范围；
+    # 校内住宿（0）与校外住宿（1）允许直接提交，不能再因定位被本地拦下。
+    if lx in {"0", "1"}:
+        coord, name = _relaxed_location(account)
+        log_event("checkin.location_skipped", account_id=account["id"], lx=lx, dkdz=name)
+        return _submit_at(client, account, data, dklb, coord, name)
+    if lx == "2" and _flag(data.get("bxwz")):
+        coord, name = _relaxed_location(account)
+        log_event("checkin.out_of_scope_allowed", account_id=account["id"], dkdz=name)
+        return _submit_at(client, account, data, dklb, coord, name)
 
     cached = _coords_for(account)
     location = (client.check_location(*cached, dklb=dklb).get("data") or {}) if cached else {}
