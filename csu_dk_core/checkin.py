@@ -636,7 +636,8 @@ def _submit(client: ZhxgClient, account: dict, data: dict,
         status = CheckinStatus.WAITING if _outside_checkin_window(data) else CheckinStatus.FAILED
         return status, f"当前不可打卡：{reason}", None
 
-    lx = str(data.get("lx") or account.get("lx") or "")
+    raw_lx = data.get("lx")
+    lx = str(raw_lx if raw_lx not in (None, "") else (account.get("lx") or ""))
     if lx == "3":
         return _submit_other(client, account, data, dklb)
 
