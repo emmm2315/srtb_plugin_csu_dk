@@ -37,6 +37,7 @@ class CsuDkPlugin(Plugin):
         self._backend: Backend | None = None
         self._task: asyncio.Task | None = None
         self._sessions: dict[str, str] = {}
+        self._random_windows: dict = {}
 
     # ------------------------------------------------------------------ 生命周期
 
@@ -52,7 +53,7 @@ class CsuDkPlugin(Plugin):
                 source,
                 data_dir,
                 timezone=str(self.config.get("timezone") or "Asia/Shanghai"),
-                checkin_start=str(self.config.get("checkin_start") or "18:00"),
+                checkin_start=str(self.config.get("checkin_start") or "20:00"),
                 max_accounts=int(self.config.get("max_accounts") or 5),
                 outbound_proxies=str(self.config.get("outbound_proxies") or ""),
             )
@@ -62,6 +63,11 @@ class CsuDkPlugin(Plugin):
         except Exception as error:
             raise RuntimeError(f"csu-dk 初始化失败：{error}") from error
         self._sessions = dict(await self.get_kv_data("sessions", {}) or {})
+        self._random_windows = dict(await self.get_kv_data("random_windows", {}) or {})
+        try:
+            await self._ensure_random_windows()
+        except Exception as error:  # noqa: BLE001 - 排期失败不能阻止插件启动
+            self.logger.warning(f"自动打卡随机排期失败：{error}")
         self.logger.log(self.t("started"))
         if self.config.get("auto_checkin", True):
             self._task = asyncio.create_task(self._loop(), name="csu-dk-scheduler")
@@ -78,6 +84,7 @@ class CsuDkPlugin(Plugin):
         await asyncio.sleep(min(15, interval))
         while True:
             try:
+                await self._ensure_random_windows()
                 results = await asyncio.to_thread(self._backend.tick)  # type: ignore[union-attr]
                 await self._publish(results)
             except asyncio.CancelledError:
@@ -108,6 +115,54 @@ class CsuDkPlugin(Plugin):
             await self.put_kv_data("sessions", self._sessions)
         except Exception as error:  # noqa: BLE001 - 记不住会话不影响打卡
             self.logger.warning(f"保存通知会话失败：{error}")
+
+    async def _ensure_random_windows(self) -> None:
+        """每天给每个账号分配一个随机的“不早于”时间，避免同一分钟集中打卡。"""
+        backend = self._backend_ready()
+        spread = int(self.config.get("randomize_minutes") or 0)
+        now = backend.clock.local_now(backend.config.config.tz)
+        today = now.date().isoformat()
+        state = self._random_windows if isinstance(self._random_windows, dict) else {}
+        managed = dict(state.get("accounts") or {}) if state.get("date") == today else {}
+
+        if spread <= 0:
+            previous = dict(state.get("accounts") or {})
+            for account_id in previous:
+                try:
+                    await asyncio.to_thread(backend.set_not_before, int(account_id), None)
+                except Exception:  # noqa: BLE001 - 清理失败不阻塞
+                    continue
+            if state:
+                self._random_windows = {}
+                await self.put_kv_data("random_windows", {})
+            return
+
+        accounts = await asyncio.to_thread(backend.enabled_accounts)
+        enabled_ids = {str(account["id"]) for account in accounts}
+        changed = state.get("date") != today
+        for account in accounts:
+            account_id = str(account["id"])
+            value = managed.get(account_id)
+            if value and account.get("not_before") == value and backend.not_before_valid(account, value):
+                continue
+            new_value = await asyncio.to_thread(backend.random_not_before, account, spread)
+            if not new_value:
+                continue
+            if await asyncio.to_thread(backend.set_not_before, int(account_id), new_value):
+                managed[account_id] = new_value
+                changed = True
+
+        for account_id in list(managed):
+            if account_id not in enabled_ids:
+                managed.pop(account_id)
+                changed = True
+
+        new_state = {"date": today, "accounts": managed}
+        if changed or new_state != state:
+            self._random_windows = new_state
+            await self.put_kv_data("random_windows", new_state)
+            if changed:
+                self.logger.log(f"已为 {len(managed)} 个账号分配今日随机打卡时间")
 
     def _backend_ready(self) -> Backend:
         if self._backend is None:

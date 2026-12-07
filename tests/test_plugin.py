@@ -334,6 +334,44 @@ def test_vendored_core_is_default(make_plugin):
     assert (plugin._backend.package_dir / "checkin.py").is_file()
 
 
+def test_random_windows_spread_and_stable(make_plugin, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    plugin, _context = make_plugin(randomize_minutes=60)
+    insert_account(plugin, "20230101")
+    insert_account(plugin, "20230102")
+    fixed = datetime(2026, 12, 7, 19, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    monkeypatch.setattr(plugin._backend.clock, "local_now", lambda _tz: fixed)
+
+    run(plugin._ensure_random_windows())
+    values = [account["not_before"] for account in plugin._backend.enabled_accounts()]
+    assert len(values) == 2
+    assert all(value and "20:00" <= value <= "21:00" for value in values)
+
+    run(plugin._ensure_random_windows())
+    assert [account["not_before"] for account in plugin._backend.enabled_accounts()] == values
+
+    plugin.config["randomize_minutes"] = 0
+    run(plugin._ensure_random_windows())
+    assert all(account["not_before"] is None for account in plugin._backend.enabled_accounts())
+
+
+def test_random_windows_use_now_when_window_already_open(make_plugin, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    plugin, _context = make_plugin(randomize_minutes=30)
+    insert_account(plugin, "20230103")
+    fixed = datetime(2026, 12, 7, 21, 0, tzinfo=ZoneInfo("Asia/Shanghai"))
+    monkeypatch.setattr(plugin._backend.clock, "local_now", lambda _tz: fixed)
+
+    run(plugin._ensure_random_windows())
+
+    value = plugin._backend.enabled_accounts()[0]["not_before"]
+    assert value and "21:00" <= value <= "21:30"
+
+
 def test_plugin_has_single_plugin_subclass(plugin_module):
     from shiritaibot.api import Plugin
 

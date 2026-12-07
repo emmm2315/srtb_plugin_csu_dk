@@ -9,6 +9,7 @@ from __future__ import annotations
 import importlib
 import importlib.util
 import os
+import random
 import re
 import sys
 import threading
@@ -114,7 +115,7 @@ class Backend:
         data_dir: Path,
         *,
         timezone: str = "Asia/Shanghai",
-        checkin_start: str = "18:00",
+        checkin_start: str = "20:00",
         max_accounts: int = 5,
         outbound_proxies: str = "",
     ) -> None:
@@ -131,7 +132,7 @@ class Backend:
             raise BackendError(f"打卡开始时间格式必须是 HH:MM，收到 {checkin_start!r}")
         self._ready = False
         self._last_maintenance = ""
-        self._checkin_minutes = 18 * 60
+        self._checkin_minutes = 20 * 60
 
     # ------------------------------------------------------------------ 初始化
 
@@ -241,6 +242,7 @@ class Backend:
             "status_label": STATUS_LABELS.get(status, "未打卡"),
             "last_message": str(account.get("last_message") or ""),
             "last_run_at": str(account.get("last_run_at") or ""),
+            "not_before": str(account.get("not_before") or ""),
             "window": window,
             "online": bool(self.checkin.has_fresh_login(account)),
         }
@@ -248,6 +250,49 @@ class Backend:
     def list_accounts(self, identity: str) -> list[dict]:
         user = self._user(identity)
         return [self._public(item) for item in self.db.list_accounts(user["id"])]
+
+    def enabled_accounts(self) -> list[dict]:
+        """所有用户已启用的账号；只给随机排期使用，不对外展示。"""
+        return self.db.all_enabled_accounts()
+
+    def not_before_valid(self, account: dict, value: str) -> bool:
+        return bool(value) and not self.validate.not_before_error({**account, "not_before": value})
+
+    def random_not_before(self, account: dict, spread_minutes: int,
+                          rng: random.Random | None = None) -> str:
+        """给账号挑一个“不早于”时间；窗口开始前按 20:00+随机，窗口内按现在+随机。"""
+        rng = rng or random
+        now = self.clock.local_now(self.config.config.tz)
+        now_minutes = now.hour * 60 + now.minute
+        window = self.validate.account_checkin_window(account)
+        global_start = self.validate.to_minutes(self.config.config.checkin_start)
+        start_text, end_text = window if window else (self.config.config.checkin_start, "23:59")
+        try:
+            start = max(global_start, self.validate.to_minutes(start_text))
+            end = self.validate.to_minutes(end_text)
+        except Exception:  # noqa: BLE001 - 配置或时段异常时放弃本次随机排期
+            return ""
+        if end <= start:
+            return ""
+        base = max(start, now_minutes)
+        if base > end - 5:
+            return ""
+        max_offset = min(max(0, int(spread_minutes)), max(0, end - 5 - base))
+        offset = rng.randint(0, max_offset) if max_offset > 0 else 0
+        value = base + offset
+        return f"{value // 60:02d}:{value % 60:02d}"
+
+    def set_not_before(self, account_id: int, value: str | None) -> bool:
+        account = self.db.get_account_by_id(int(account_id))
+        if not account:
+            return False
+        if value and self.validate.not_before_error({**account, "not_before": value}):
+            return False
+        self.db.update_account(int(account_id), {
+            "not_before": value,
+            "updated_at": self.db.now_iso(),
+        })
+        return True
 
     def own_account(self, identity: str, account_id: int) -> dict | None:
         user = self._user(identity)

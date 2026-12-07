@@ -79,7 +79,8 @@ aTrust 有隧道模式和应用模式；只有能接管本机路由的隧道模�
 | `csu_dk_path` | 空 | 高级：用外部 csu-dk 源码替换内置内核（填包含 `app/checkin.py` 的目录）。普通使用留空。 |
 | `data_dir` | 空 | 数据目录；留空用 `<home>/plugin_data/<插件ID>/csu_dk/`。 |
 | `timezone` | `Asia/Shanghai` | 学校时区。 |
-| `checkin_start` | `18:00` | 自动打卡开始时间（HH:MM）；实际仍受学校返回的打卡时段约束。 |
+| `checkin_start` | `20:00` | 自动打卡开始时间（HH:MM）；实际仍受学校返回的打卡时段约束。 |
+| `randomize_minutes` | `60` | 每个账号在打卡窗口开始后随机等待 0–N 分钟再打卡，避免同一分钟集中提交；0 表示不随机。 |
 | `outbound_proxies` | 空 | 逗号分隔的 `http://host:port`。留空时依次读取环境变量 `CSU_DK_PROXIES` 和外部 `csu_dk_path` 的 `.env`；都没有时无法登录学校。 |
 | `auto_checkin` | `true` | 关闭后只能手动 `/csu run`。 |
 | `tick_seconds` | `120` | 巡检间隔，最短 30 秒。 |

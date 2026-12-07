@@ -42,10 +42,23 @@
       "en": "Automatic check-in start time"
     },
     "hint": {
-      "zh-CN": "HH:MM，默认 18:00。实际执行仍受学校返回的打卡时段限制。",
-      "en": "HH:MM, 18:00 by default. The school's own window still applies."
+      "zh-CN": "HH:MM，默认 20:00。实际执行仍受学校返回的打卡时段限制。",
+      "en": "HH:MM, 20:00 by default. The school's own window still applies."
     },
-    "default": "18:00"
+    "default": "20:00"
+  },
+  "randomize_minutes": {
+    "type": "int",
+    "description": {
+      "zh-CN": "随机延迟上限（分钟）",
+      "en": "Random delay limit (minutes)"
+    },
+    "hint": {
+      "zh-CN": "每个账号在打卡窗口开始后随机等待 0–N 分钟再打卡，避免所有账号同一分钟集中提交。0 表示不随机。",
+      "en": "Each account waits a random 0–N minutes after the window opens, so accounts do not all submit at the same minute. 0 disables it."
+    },
+    "slider": { "min": 0, "max": 180, "step": 5 },
+    "default": 60
   },
   "outbound_proxies": {
     "type": "string",
