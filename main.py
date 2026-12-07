@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import random
 from pathlib import Path
 
 from shiritaibot.api import Context, MessageEvent, Plugin, PluginSettings, ToolContext, hook
@@ -140,12 +141,23 @@ class CsuDkPlugin(Plugin):
         accounts = await asyncio.to_thread(backend.enabled_accounts)
         enabled_ids = {str(account["id"]) for account in accounts}
         changed = state.get("date") != today
+        pending = []
         for account in accounts:
             account_id = str(account["id"])
             value = managed.get(account_id)
             if value and account.get("not_before") == value and backend.not_before_valid(account, value):
                 continue
-            new_value = await asyncio.to_thread(backend.random_not_before, account, spread)
+            pending.append(account)
+        random.shuffle(pending)
+        for index, account in enumerate(pending):
+            account_id = str(account["id"])
+            new_value = await asyncio.to_thread(
+                backend.random_not_before,
+                account,
+                spread,
+                slot_index=index,
+                slot_count=len(pending),
+            )
             if not new_value:
                 continue
             if await asyncio.to_thread(backend.set_not_before, int(account_id), new_value):

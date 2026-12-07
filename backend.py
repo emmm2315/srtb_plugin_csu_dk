@@ -258,7 +258,8 @@ class Backend:
     def not_before_valid(self, account: dict, value: str) -> bool:
         return bool(value) and not self.validate.not_before_error({**account, "not_before": value})
 
-    def random_not_before(self, account: dict, spread_minutes: int,
+    def random_not_before(self, account: dict, spread_minutes: int, *,
+                          slot_index: int = 0, slot_count: int = 1,
                           rng: random.Random | None = None) -> str:
         """给账号挑一个“不早于”时间；窗口开始前按 20:00+随机，窗口内按现在+随机。"""
         rng = rng or random
@@ -278,7 +279,15 @@ class Backend:
         if base > end - 5:
             return ""
         max_offset = min(max(0, int(spread_minutes)), max(0, end - 5 - base))
-        offset = rng.randint(0, max_offset) if max_offset > 0 else 0
+        slot_count = max(1, min(int(slot_count), max_offset + 1))
+        slot_index = max(0, min(int(slot_index), slot_count - 1))
+        if max_offset <= 0:
+            offset = 0
+        else:
+            width = max(1, (max_offset + 1) // slot_count)
+            low = slot_index * width
+            high = max_offset if slot_index == slot_count - 1 else min(max_offset, low + width - 1)
+            offset = rng.randint(low, max(low, high))
         value = base + offset
         return f"{value // 60:02d}:{value % 60:02d}"
 

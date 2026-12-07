@@ -5,7 +5,7 @@
 api = 1
 name = "srtb_plugin_csu_dk"
 description = "中南大学每日打卡：绑定、立即打卡、记录与自动重试"
-version = "0.2.0"
+version = "0.2.1"
 
 [settings_schema]
 type = "object"

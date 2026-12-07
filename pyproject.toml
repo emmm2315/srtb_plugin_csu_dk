@@ -1,6 +1,6 @@
 [project]
 name = "srtb-plugin-csu-dk"
-version = "0.2.0"
+version = "0.2.1"
 description = "ShiritaiBot plugin: CSU daily check-in built on the csu-dk core"
 requires-python = ">=3.12"
 dependencies = [
